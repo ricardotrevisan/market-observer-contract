@@ -1,0 +1,13 @@
+.venv
+venv/
+**/__pycache__/
+.env
+*.db
+*.log
+**/*.log
+/docs/*
+/nelogica/
+/sql/*
+*.json
+*.jsonl
+/out/
