@@ -10,7 +10,7 @@ REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
 REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
 REDIS_DB = int(os.getenv("REDIS_DB", "0"))
 
-# Tamanho máximo do histórico por ticker (frames compactos)
+# Maximum history size per ticker (compact frames)
 HISTORY_MAX_LENGTH = int(os.getenv("HISTORY_MAX_LENGTH", "5000"))
 
 _redis_client = redis.Redis(
@@ -23,9 +23,9 @@ _redis_client = redis.Redis(
 
 class MarketRedis:
     """
-    Writer oficial do Layout A (docs/redis_refactoring.md).
+    Official writer for Layout A (docs/redis_refactoring.md).
 
-    Chaves:
+    Keys:
     - feed:<ticker>:latest
     - state:<ticker>:latest
     - derived:<ticker>:latest
@@ -54,24 +54,24 @@ class MarketRedis:
         ts: Optional[float] = None,
     ) -> None:
         """
-        Grava o snapshot distribuído no Layout A:
+        Writes the distributed snapshot in Layout A:
         - feed:<ticker>:latest
         - state:<ticker>:latest
         - derived:<ticker>:latest
-        - history:<ticker> (frames compactos, append-only)
+        - history:<ticker> (compact frames, append-only)
         """
         ticker_key = ticker
 
-        # 1) feed espelho
+        # 1) feed mirror
         self.r.set(f"feed:{ticker_key}:latest", json.dumps(feed, ensure_ascii=False))
 
-        # 2) state normalizado
+        # 2) normalized state
         self.r.set(f"state:{ticker_key}:latest", json.dumps(state, ensure_ascii=False))
 
-        # 3) derived de alto nível
+        # 3) high-level derived
         self.r.set(f"derived:{ticker_key}:latest", json.dumps(derived, ensure_ascii=False))
 
-        # 4) histórico compacto (sem feed)
+        # 4) compact history (no feed)
         ts_value = ts
         if ts_value is None:
             ts_value = state.get("_ts") or feed.get("_ts")
@@ -81,7 +81,7 @@ class MarketRedis:
             "price": state.get("price"),
             "flow": state.get("flow"),
             "trend": state.get("trend"),
-            # Inclui estrutura mínima para sinal institucional (open_interest)
+            # Include minimal structure for institutional signal (open_interest)
             "structure": state.get("structure"),
             "derived": derived,
         }
@@ -95,8 +95,8 @@ class MarketRedis:
 
 def get_history(ticker: str, minutes: int) -> List[Dict[str, Any]]:
     """
-    Lê frames compactos de history:<ticker> e os converte
-    em snapshots minimais compatíveis com storage.py.
+    Reads compact frames from history:<ticker> and converts them into
+    minimal snapshots compatible with storage.py.
     """
     history_key = f"history:{ticker}"
     raw_items = _redis_client.lrange(history_key, 0, -1)
@@ -121,7 +121,7 @@ def get_history(ticker: str, minutes: int) -> List[Dict[str, Any]]:
         if ts_dt < cutoff:
             continue
 
-        # Reconstrói um snapshot mínimo para o SQLite (sem feed).
+        # Rebuild a minimal snapshot for SQLite (no feed).
         snapshots.append(
             {
                 "timestamp": ts_dt.isoformat(timespec="seconds"),
@@ -145,15 +145,15 @@ def compute_open_interest_trend(
     window_minutes: int = 5,
 ) -> Optional[str]:
     """
-    Tendência do open interest baseada no history:<ticker>.
-    Usa o primeiro e último OI válidos dentro da janela.
+    Open interest trend based on history:<ticker>.
+    Uses the first and last valid OI values within the window.
     """
 
     snapshots = get_history(ticker, window_minutes)
     if len(snapshots) < 2:
         return None
 
-    # Encontra primeiro OI válido
+    # Find first valid OI
     oi_first = None
     for snap in snapshots:
         val = (snap.get("state") or {}).get("structure", {}).get("open_interest")
@@ -161,7 +161,7 @@ def compute_open_interest_trend(
             oi_first = val
             break
 
-    # Encontra último OI válido
+    # Find last valid OI
     oi_last = None
     for snap in reversed(snapshots):
         val = (snap.get("state") or {}).get("structure", {}).get("open_interest")

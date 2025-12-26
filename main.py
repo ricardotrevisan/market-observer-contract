@@ -15,7 +15,7 @@ from config import get_ticker
 client = ProfitClient()
 redis_writer = MarketRedis()
 
-# Ticker real do Profit (base para as chaves do Redis)
+# Real Profit ticker (base for Redis keys)
 ticker = get_ticker()
 
 SCHEMA_VERSION = 1
@@ -23,23 +23,23 @@ SCHEMA_VERSION = 1
 
 def _as_float(value):
     """
-    Normaliza valores numéricos para float, convertendo sentinelas ('-', '', None)
-    em None. Não altera o feed original, apenas o state.
+    Normalizes numeric values to float, converting sentinels ('-', '', None)
+    to None. Does not modify the original feed, only the state.
     """
     return normalize_ptbr_number(value)
 
 
 def _as_int(value):
     """
-    Normaliza valores numéricos inteiros, convertendo sentinelas ('-', '', None)
-    em None. Não altera o feed original, apenas o state.
+    Normalizes integer numeric values, converting sentinels ('-', '', None)
+    to None. Does not modify the original feed, only the state.
     """
     return normalize_ptbr_int(value)
 
 
-# Campos alinhados 1:1 com nelogica/rtd.md
+# Fields aligned 1:1 with nelogica/rtd.md
 FIELDS = {
-    # Colunas básicas
+    # Base columns
     "Data": "DAT",
     "Hora": "HOR",
     "Ultimo": "ULT",
@@ -72,7 +72,7 @@ FIELDS = {
     "Cont. Abertos": "CAB",
     "Estado Atual": "EST",
 
-    # Packs presentes em filtered_exporting.md
+    # Packs present in filtered_exporting.md
     "BookPack": "101_BookPack",
 
     # TR + VWAP
@@ -85,11 +85,11 @@ FIELDS = {
 
 def build_snapshot(feed: dict, server_now: datetime) -> dict:
     """
-    Monta o snapshot completo:
-    - feed: espelho do Profit (rtd.md)
-    - state: visão limpa/normalizada (price/flow/trend/structure)
+    Builds the full snapshot:
+    - feed: Profit mirror (rtd.md)
+    - state: clean/normalized view (price/flow/trend/structure)
     """
-    # timestamp do Profit (Data + Hora) ou do servidor
+    # Profit timestamp (Data + Hora) or server timestamp
     market_dt: datetime | None = None
     data_str = feed.get("Data")
     hora_str = feed.get("Hora")
@@ -116,19 +116,19 @@ def build_snapshot(feed: dict, server_now: datetime) -> dict:
 
     dist_to_high = None
     if isinstance(last, (int, float)) and isinstance(high_, (int, float)):
-        # Distância positiva até a máxima do dia (0 quando em high)
+        # Positive distance to the day's high (0 when at high)
         dist_to_high = high_ - last
 
     dist_to_low = None
     if isinstance(last, (int, float)) and isinstance(low_, (int, float)):
-        # Distância positiva até a mínima do dia (0 quando em low)
+        # Positive distance to the day's low (0 when at low)
         dist_to_low = last - low_
 
     dist_to_vwap = None
     if isinstance(last, (int, float)) and isinstance(vwap, (int, float)):
         dist_to_vwap = last - vwap
 
-    # Cálculos derivados da barra (sob nosso controle)
+    # Bar-derived calculations (under our control)
     bar_dir = None
     bar_dir_norm = None
     tick_dir_proxy = None
@@ -176,7 +176,7 @@ def build_snapshot(feed: dict, server_now: datetime) -> dict:
         if denom:
             imbalance = delta / denom
 
-    # Agressor dominante
+    # Dominant aggressor
     if isinstance(buy, (int, float)) and isinstance(sell, (int, float)):
         if buy > sell:
             agressor_dom = 1
@@ -185,7 +185,7 @@ def build_snapshot(feed: dict, server_now: datetime) -> dict:
         else:
             agressor_dom = 0
 
-    # Flow bias e pressão (sob nosso controle)
+    # Flow bias and pressure (under our control)
     if isinstance(delta, (int, float)) and isinstance(bar_dir_norm, (int, float)):
         flow_bias = delta * bar_dir_norm
 
@@ -238,7 +238,7 @@ def build_snapshot(feed: dict, server_now: datetime) -> dict:
         "structure": structure,
     }
 
-    # Tendência de open interest baseada na janela recente (Redis history)
+    # Open interest trend based on recent window (Redis history)
     oi_trend = compute_open_interest_trend(ticker, window_minutes=5)
 
     derived = build_derived_state(
@@ -265,36 +265,36 @@ def build_snapshot(feed: dict, server_now: datetime) -> dict:
 
 def _maybe_start_persist_thread() -> None:
     """
-    Opcionalmente inicia o loop de persistência em SQLite em background,
-    para evitar precisar rodar outro executável separado.
+    Optionally starts the SQLite persistence loop in the background,
+    to avoid having to run a separate executable.
 
-    Controlado pela variável de ambiente ENABLE_SQLITE_PERSIST (default: 1).
+    Controlled by the ENABLE_SQLITE_PERSIST env var (default: 1).
     """
     enabled = os.getenv("ENABLE_SQLITE_PERSIST", "1")
     if enabled not in {"1", "true", "True"}:
-        print("[main] Persistência SQLite desabilitada (ENABLE_SQLITE_PERSIST).")
+        print("[main] SQLite persistence disabled (ENABLE_SQLITE_PERSIST).")
         return
 
     thread = threading.Thread(target=run_persist_loop, daemon=True)
     thread.start()
-    print("[main] Thread de persistência SQLite iniciada em background.")
+    print("[main] SQLite persistence thread started in background.")
 
 
 def _maybe_start_interactive_llm() -> bool:
     """
-    Opcional: modo operador para disparar análises LLM sob demanda (ENTER).
+    Optional: operator mode to trigger on-demand LLM analyses (ENTER).
 
     Se ENABLE_INTERACTIVE_LLM=1:
-    - o loop de coleta roda em background
-    - o thread principal fica esperando input (ENTER) e executa um ciclo de análise
-      (mesma lógica do `temporal_observer_cli.py`)
+    - the collector loop runs in background
+    - the main thread waits for input (ENTER) and runs an analysis cycle
+      (same logic as `temporal_observer_cli.py`)
     """
     enabled = os.getenv("ENABLE_INTERACTIVE_LLM", "0")
     if enabled not in {"1", "true", "True"}:
         return False
 
     if not sys.stdin.isatty():
-        raise RuntimeError("ENABLE_INTERACTIVE_LLM requer stdin TTY (terminal interativo).")
+        raise RuntimeError("ENABLE_INTERACTIVE_LLM requires a TTY stdin (interactive terminal).")
 
     def _interactive_loop() -> None:
         from datetime import timezone
@@ -347,9 +347,9 @@ def _maybe_start_interactive_llm() -> bool:
                 print(f"[main] LLM analysis saved: {out_path}")
             except Exception as exc:  # noqa: BLE001
                 print(f"[main][ERROR] interactive LLM failed: {exc}")
-        # Se sair (EOF), apenas encerra o modo operador.
+        # If it exits (EOF), just end operator mode.
 
-    # Coleta em background; input no thread principal (mais confiável que input() em thread).
+    # Collect in background; input on the main thread (more reliable than input() in a thread).
     collector = threading.Thread(target=run_loop, args=(15,), daemon=True)
     collector.start()
     _interactive_loop()
@@ -357,18 +357,18 @@ def _maybe_start_interactive_llm() -> bool:
 
 
 def run_loop(interval_seconds: int = 30) -> None:
-    """Loop principal: coleta dados a cada 30s e persiste no Redis."""
-    print(f"Iniciando loop de coleta para {ticker} (intervalo {interval_seconds}s)")
+    """Main loop: collects data every 30s and persists to Redis."""
+    print(f"Starting collection loop for {ticker} (interval {interval_seconds}s)")
 
     while True:
         now = datetime.now()
 
-        # Timestamp anterior usado para detecção de fechamento de candle (via Redis).
+        # Previous timestamp used to detect candle close (via Redis).
         key = f"last_timestamp:{ticker}"
         prev_ts_raw = redis_writer.r.get(key)
         prev_ts: datetime | None = None
         if prev_ts_raw:
-            # redis-py pode retornar bytes ou str dependendo da config
+            # redis-py may return bytes or str depending on configuration
             if isinstance(prev_ts_raw, bytes):
                 try:
                     prev_ts_raw = prev_ts_raw.decode("utf-8")
@@ -385,7 +385,7 @@ def run_loop(interval_seconds: int = 30) -> None:
             try:
                 valor = client.get_market_data(ticker, codigo)
             except ProfitAPIError as exc:
-                valor = f"Erro: {exc}"
+                valor = f"Error: {exc}"
             feed[nome] = valor
 
         snapshot = build_snapshot(feed, now)
@@ -408,23 +408,23 @@ def run_loop(interval_seconds: int = 30) -> None:
                 engine = MarketWindowEngine(redis_writer.r, ticker)
                 enriched = engine.build_enriched_state()
 
-                # salva o pacote completo para o orquestrador/agents
+                # Save the full package for the orchestrator/agents
                 redis_writer.r.set(f"agent_context:{ticker}", json.dumps(enriched))
 
-                # debug opcional
+                # Optional debug
                 #print("\n[MarketWindowEngine] enriched_state gerado → agent_context\n")
                 #print(json.dumps(enriched, ensure_ascii=False, indent=2))
             except Exception as exc:
-                print(f"[WARN] MarketWindowEngine falhou: {exc}")
+                print(f"[WARN] MarketWindowEngine failed: {exc}")
 
         except Exception as exc:  # noqa: BLE001
-            print(f"[WARN] Falha ao salvar snapshot no Redis: {exc}")
+            print(f"[WARN] Failed to save snapshot to Redis: {exc}")
 
-        # Atualiza o timestamp anterior do candle no Redis
+        # Update the previous candle timestamp in Redis
         try:
             redis_writer.r.set(key, now.isoformat(timespec="seconds"))
         except Exception as exc:  # noqa: BLE001
-            print(f"[WARN] Falha ao atualizar last_timestamp no Redis: {exc}")
+            print(f"[WARN] Failed to update last_timestamp in Redis: {exc}")
 
         time.sleep(interval_seconds)
 

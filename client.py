@@ -14,11 +14,11 @@ class ProfitAPIError(Exception):
 class ProfitClient:
     def __init__(self, base_url: str | None = None):
         """
-        Cliente para a API RTD do Profit.
+        Client for the Profit RTD API.
 
-        - Se `base_url` não for informado, usa a variável de ambiente
-          RTD_BASE_URL (carregada do .env se necessário).
-          Lança erro se não estiver configurada.
+        - If `base_url` is not provided, uses the RTD_BASE_URL environment variable
+          (loaded from .env if needed).
+          Raises an error if it's not configured.
         """
         if base_url is None:
             base_url = get_rtd_base_url()
@@ -27,10 +27,10 @@ class ProfitClient:
 
     def _parse_number(self, raw: str) -> Any:
         """
-        Converte strings numéricas no formato PT-BR
-        (pontos como milhar, vírgula como decimal) para float.
-        Se não conseguir converter, devolve o valor original sem alterar,
-        preservando o espelho do feed.
+        Converts numeric strings in PT-BR format ('.' as thousands separator,
+        ',' as decimal separator) to float.
+        If conversion fails, returns the original value unchanged to preserve
+        the feed mirror.
         """
         if not isinstance(raw, str):
             return raw
@@ -40,16 +40,16 @@ class ProfitClient:
 
     def _parse_fluxo30s(self, value: str) -> Dict[str, Any]:
         """
-        Converte o campo 101_Fluxo30s_Std em um dicionário estruturado.
+        Converts the 101_Fluxo30s_Std field into a structured dict.
 
-        Exemplo bruto:
+        Raw example:
         "20.474,00 1.218.097,00 1.197.623,00 -460.432,00"
 
-        Mapeamos como:
-        - agr_delta : delta de agressão
-        - agr_buy   : volume agressor comprador
-        - agr_sell  : volume agressor vendedor
-        - trades    : negócios na barra (~30s)
+        Mapped as:
+        - agr_delta : aggression delta
+        - agr_buy   : aggressive buyer volume
+        - agr_sell  : aggressive seller volume
+        - trades    : trades in the bar (~30s)
         """
         parts = [p for p in str(value).split() if p]
         nums = [self._parse_number(p) for p in parts]
@@ -66,12 +66,12 @@ class ProfitClient:
 
     def _parse_fluxopack(self, value: str) -> Dict[str, Any]:
         """
-        Converte o campo 101_FluxoPack em um dicionário estruturado.
+        Converts the 101_FluxoPack field into a structured dict.
 
-        Série (ver fluxopack.md):
-        - 1: agrBuyVol  (volume agressor comprador)
-        - 2: agrSellVol (volume agressor vendedor)
-        - 3: agrDelta   (diferença compra - venda)
+        Series (see fluxopack.md):
+        - 1: agrBuyVol  (aggressive buyer volume)
+        - 2: agrSellVol (aggressive seller volume)
+        - 3: agrDelta   (buy - sell difference)
         """
         parts = [p for p in str(value).split() if p]
         nums = [self._parse_number(p) for p in parts]
@@ -86,9 +86,9 @@ class ProfitClient:
 
     def _parse_micropack(self, value: str) -> Dict[str, Any]:
         """
-        Converte o campo 101_MicroPack em um dicionário estruturado.
+        Converts the 101_MicroPack field into a structured dict.
 
-        Série (ver micropack.md):
+        Series (see micropack.md):
         - 1: tickDirProxy
         - 2: volIntra
         - 3: volRel
@@ -108,12 +108,12 @@ class ProfitClient:
 
     def _parse_tradespack(self, value: str) -> Dict[str, Any]:
         """
-        Converte o campo 101_TradesPack em um dicionário estruturado.
+        Converts the 101_TradesPack field into a structured dict.
 
-        Série (ver tradespack.md):
-        - 1: tradesBar     (negócios na barra)
-        - 2: avgTradeSize  (tamanho médio)
-        - 3: agrRate       (delta de agressão / trades)
+        Series (see tradespack.md):
+        - 1: tradesBar     (trades in the bar)
+        - 2: avgTradeSize  (average size)
+        - 3: agrRate       (aggression delta / trades)
         """
         parts = [p for p in str(value).split() if p]
         nums = [self._parse_number(p) for p in parts]
@@ -128,10 +128,10 @@ class ProfitClient:
 
     def _parse_dompack(self, value: str) -> Dict[str, Any]:
         """
-        Converte o campo 101_DomPack em um dicionário estruturado.
+        Converts the 101_DomPack field into a structured dict.
 
-        Série (ver dompack.md):
-        - 1: agressorDom (quem domina: comprador/vendedor)
+        Series (see dompack.md):
+        - 1: agressorDom (who dominates: buyer/seller)
         - 2: flowBias    (agrDelta * barDirNorm)
         """
         parts = [p for p in str(value).split() if p]
@@ -146,9 +146,9 @@ class ProfitClient:
 
     def _parse_bookpack(self, value: str) -> Dict[str, Any]:
         """
-        Converte o campo 101_BookPack em um dicionário estruturado.
+        Converts the 101_BookPack field into a structured dict.
 
-        Séries (ver bookpack.md):
+        Series (see bookpack.md):
         1: bestBid, 2: bestAsk, 3: bidQtd, 4: askQtd, 5: spread,
         6: totBuy, 7: totSell, 8: buyCnt, 9: sellCnt,
         10: imbalance, 11: depthImb,
@@ -198,9 +198,9 @@ class ProfitClient:
 
     def _parse_rtdraw(self, value: str) -> Dict[str, Any]:
         """
-        Converte o campo 101_RTDRaw em um dicionário estruturado.
+        Converts the 101_RTDRaw field into a structured dict.
 
-        Ver nelogica/rtd.md:
+        See nelogica/rtd.md:
         - agrBuyVol, agrSellVol, agrDelta
         - barDir, barDirNorm
         - agressorDom, flowBias
@@ -227,22 +227,22 @@ class ProfitClient:
 
     def get_market_data(self, ticker: str, data_type: str) -> Any:
         """
-        Consulta um campo específico do ticker (ex.: ULT, VOL, ABE, 101_RTDRaw).
+        Queries a specific field for the ticker (e.g., ULT, VOL, ABE, 101_RTDRaw).
 
-        Normalização:
-        - Se vier JSON no formato {"ticker": "...", "dataType": "...", "value": "..."}
-          retorna apenas o campo normalizado "value".
-        - Para campos especiais (Fluxo30s, FluxoPack, BookPack, RTDRaw etc.)
-          devolve dicionários estruturados.
+        Normalization:
+        - If JSON comes in the format {"ticker": "...", "dataType": "...", "value": "..."}
+          returns only the normalized "value" field.
+        - For special fields (Fluxo30s, FluxoPack, BookPack, RTDRaw, etc.)
+          returns structured dicts.
         """
         url = f"{self.base_url}/api/MarketData/{ticker}/{data_type}"
         #print(f"[ProfitClient] URL {ticker}/{data_type}: {url}")
 
-        # Campos considerados mais sensíveis a oscilações
-        # VWAP = "67", TR agressão = "98", "99", "100"
+        # Fields considered more sensitive to oscillations
+        # VWAP = "67", TR aggression = "98", "99", "100"
         important_types = {"67", "98", "99", "100"}
-        # Para HTTP, ainda diferenciamos (VWAP/TR podem ter mais instabilidade de conexão),
-        # mas no nível de conteúdo ("-") tratamos todos os campos de forma robusta.
+        # For HTTP, we still differentiate (VWAP/TR may have more connection instability),
+        # but at the content level ("-") we treat all fields robustly.
         max_attempts = 5 if data_type in important_types else 3
         last_error: Optional[str] = None
 
@@ -268,7 +268,7 @@ class ProfitClient:
             if resp.status_code == 200:
                 break
 
-            last_error = f"Erro {resp.status_code}: {resp.text}"
+            last_error = f"Error {resp.status_code}: {resp.text}"
             print(
                 f"[ProfitClient] NON-200 {ticker}/{data_type} "
                 f"attempt={attempt}: {last_error}"
@@ -292,14 +292,14 @@ class ProfitClient:
         if isinstance(data, dict) and "value" in data:
             raw_value = data["value"]
 
-            # Instrumentação: loga sempre o valor bruto de qualquer campo
+            # Instrumentation: always log the raw value of any field
             # print(
             #     f"[ProfitClient] VALUE {ticker}/{data_type} raw={raw_value!r}"
             # )
 
-            # Alguns provedores devolvem "-" como sentinela temporária.
-            # Se isso acontecer, tentamos ler o mesmo endpoint algumas
-            # vezes até obter um valor efetivo ou esgotar as tentativas.
+            # Some providers return "-" as a temporary sentinel.
+            # If that happens, retry the same endpoint a few times
+            # until we get an effective value or exhaust attempts.
             if raw_value in ("-", "", None):
                 max_value_attempts = 5
                 for val_attempt in range(1, max_value_attempts + 1):
@@ -353,10 +353,10 @@ class ProfitClient:
             if data_type == "101_RTDRaw":
                 return self._parse_rtdraw(raw_value)
 
-            # Demais campos: tenta converter número PT-BR
+            # Other fields: try to parse PT-BR number
             return self._parse_number(raw_value)
 
-        # Caso atípico: resposta JSON sem campo "value"
+        # Atypical case: JSON response without a "value" field
         print(
             f"[ProfitClient] Unexpected MarketData shape for {ticker}/{data_type}: "
             f"type={type(data).__name__} keys={list(data.keys()) if isinstance(data, dict) else 'n/a'}"
@@ -364,7 +364,7 @@ class ProfitClient:
         return data
 
     def get_quote(self, ticker: str) -> Dict[str, Any]:
-        """Retorna alguns campos básicos de mercado de forma estruturada."""
+        """Returns some basic market fields in a structured way."""
 
         fields = ["ULT", "VOL", "ABE", "MAX", "MIN", "FEC", "HOR", "DAT"]
         result: Dict[str, Any] = {}

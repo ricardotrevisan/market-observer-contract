@@ -5,14 +5,14 @@ _ENV_LOADED = False
 
 def _load_env_from_file() -> None:
     """
-    Carrega variáveis do arquivo .env na raiz do projeto, se existir,
-    sem sobrescrever variáveis já definidas no ambiente.
+    Loads variables from the project's root .env file (if it exists),
+    without overriding variables already set in the environment.
     """
     global _ENV_LOADED
     if _ENV_LOADED:
         return
 
-    # Procura .env no diretório do projeto (onde está este arquivo)
+    # Look for .env in the project directory (where this file lives)
     base_dir = os.path.dirname(__file__)
     env_path = os.path.join(base_dir, ".env")
 
@@ -29,8 +29,7 @@ def _load_env_from_file() -> None:
                     if key and key not in os.environ:
                         os.environ[key] = value
         except Exception:
-            # Em caso de erro de leitura, seguimos adiante e deixamos
-            # o getter falhar de forma explícita depois.
+            # If reading fails, keep going and let the getter fail explicitly later.
             pass
 
     _ENV_LOADED = True
@@ -38,10 +37,10 @@ def _load_env_from_file() -> None:
 
 def get_ticker() -> str:
     """
-    Retorna o ticker configurado via variável de ambiente TICKER
-    (carregando do .env local se necessário).
+    Returns the ticker configured via the TICKER environment variable
+    (loading from local .env if needed).
 
-    Lança RuntimeError se não estiver definido, para evitar defaults silenciosos.
+    Raises RuntimeError if not set, to avoid silent defaults.
     """
     _load_env_from_file()
     ticker = os.getenv("TICKER")
@@ -52,10 +51,10 @@ def get_ticker() -> str:
 
 def get_rtd_base_url() -> str:
     """
-    Retorna a URL base do servidor RTD (RTD_BASE_URL),
-    carregando do .env local se necessário.
+    Returns the base URL of the RTD server (RTD_BASE_URL),
+    loading from local .env if needed.
 
-    Lança RuntimeError se não estiver definida.
+    Raises RuntimeError if not set.
     """
     _load_env_from_file()
     base_url = os.getenv("RTD_BASE_URL")
@@ -66,12 +65,12 @@ def get_rtd_base_url() -> str:
 
 def get_agent_candle_minutes(default: int = 5) -> int:
     """
-    Retorna o timeframe base (em minutos) usado pelo agent_runner
-    para acionar a LLM no fechamento de candle.
+    Returns the base timeframe (in minutes) used by agent_runner
+    to trigger the LLM on candle close.
 
-    - Lido da variável de ambiente AGENT_CANDLE_MINUTES.
-    - Se não definido, usa o default (5 minutos).
-    - Se definido com valor inválido (não inteiro ou <= 0), falha explicitamente.
+    - Read from the AGENT_CANDLE_MINUTES environment variable.
+    - If not set, uses the default (5 minutes).
+    - If set to an invalid value (non-integer or <= 0), fails explicitly.
     """
     _load_env_from_file()
     raw = os.getenv("AGENT_CANDLE_MINUTES")

@@ -16,8 +16,8 @@ def _get_connection() -> sqlite3.Connection:
 
 def init_db() -> None:
     """
-    Garante a existência da tabela ticks_30s com o mínimo necessário
-    para backtest/analytics do pipeline atual.
+    Ensures the ticks_30s table exists with the minimum needed
+    for backtest/analytics in the current pipeline.
     """
     conn = _get_connection()
     try:
@@ -52,8 +52,8 @@ def init_db() -> None:
 
 def _normalize_row(snapshot: Dict[str, Any]) -> Dict[str, Any]:
     """
-    Converte o snapshot (main.py) em um registro pronto
-    para inserção em ticks_30s.
+    Converts the snapshot (main.py) into a row ready
+    for insertion into ticks_30s.
     """
     timestamp = snapshot.get("timestamp")
     ticker = snapshot.get("ticker") or "WDOFUT_F_0"
@@ -82,11 +82,11 @@ def _normalize_row(snapshot: Dict[str, Any]) -> Dict[str, Any]:
 
 def save_batch_snapshots(snapshots: List[Dict[str, Any]]) -> int:
     """
-    Persiste uma lista de snapshots no SQLite em uma única transação.
+    Persists a list of snapshots to SQLite in a single transaction.
 
-    Usa o timestamp para evitar gravar duplicados quando a entrada
-    vem de uma janela de Redis (3, 5, 15, 60 minutos etc.).
-    Retorna o número de registros efetivamente inseridos.
+    Uses the timestamp to avoid duplicates when the input
+    comes from a Redis window (3, 5, 15, 60 minutes, etc.).
+    Returns the number of rows effectively inserted.
     """
     if not snapshots:
         return 0
@@ -146,11 +146,11 @@ def save_agent_decision(
     timestamp: Optional[str] = None,
 ) -> None:
     """
-    Persiste uma decisão do agente em uma tabela dedicada.
+    Persists an agent decision in a dedicated table.
 
-    - ticker: identificador do ativo (ex.: WDOFUT_F_0)
-    - output_json: JSON produzido pelo agente (string)
-    - timestamp: ISO string; se não informado, usa UTC atual.
+    - ticker: instrument identifier (e.g., WDOFUT_F_0)
+    - output_json: JSON produced by the agent (string)
+    - timestamp: ISO string; if not provided, uses current UTC.
     """
     ts = timestamp or datetime.utcnow().isoformat(timespec="seconds")
 
@@ -197,14 +197,14 @@ def save_agent_dataset(
     context_window: Optional[str] = None,
 ) -> None:
     """
-    Persiste um exemplo completo para dataset de treinamento/avaliação.
+    Persists a full example for a training/evaluation dataset.
 
-    - ticker: identificador do ativo (ex.: WDOFUT_F_0)
-    - enriched_state_json: estado enriquecido (input da LLM)
-    - llm_raw_json: output bruto da LLM (antes da Decision Layer)
-    - decision_json: decisão pós Decision Layer
-    - trade_result: label futuro (+R, -R etc.) ou None
-    - context_window: metadado opcional para reconstrução futura
+    - ticker: instrument identifier (e.g., WDOFUT_F_0)
+    - enriched_state_json: enriched state (LLM input)
+    - llm_raw_json: raw LLM output (before the Decision Layer)
+    - decision_json: decision after the Decision Layer
+    - trade_result: future label (+R, -R, etc.) or None
+    - context_window: optional metadata for future reconstruction
     """
     ts = timestamp or datetime.utcnow().isoformat(timespec="seconds")
     created_at = datetime.utcnow().isoformat(timespec="seconds")
@@ -271,17 +271,17 @@ def save_agent2_audit(
     trade_result: Optional[float] = None,
 ) -> None:
     """
-    Persiste um registro completo de auditoria do Agent 2.
+    Persists a full audit record for Agent 2.
 
-    Fields principais:
-    - agent1_input_json: input completo do Agent 1 (enriched_state)
-    - agent1_output_json: output completo do Agent 1
-    - agent2_input_json: payload enviado ao Agent 2
-    - agent2_output_json: saída completa do Agent 2
-    - base_decision_json: decisão antes do override
-    - final_decision_json: decisão final aplicada
+    Main fields:
+    - agent1_input_json: full input for Agent 1 (enriched_state)
+    - agent1_output_json: full output from Agent 1
+    - agent2_input_json: payload sent to Agent 2
+    - agent2_output_json: full output from Agent 2
+    - base_decision_json: decision before override
+    - final_decision_json: final applied decision
     - decision_path: CONFIRM / CANCEL / OVERRIDE_LONG / OVERRIDE_SHORT / REDUCE_RISK
-    - trade_result: resultado da operação, quando houver (label futuro opcional)
+    - trade_result: trade result, when present (optional future label)
     """
     ts = timestamp or datetime.utcnow().isoformat(timespec="seconds")
     created_at = datetime.utcnow().isoformat(timespec="seconds")
@@ -349,14 +349,14 @@ def save_step27_tags(
     step27_json: str,
 ) -> None:
     """
-    Persiste as tags do Step 27 (Attribution & Outcome Tagging) em uma tabela dedicada.
+    Persists Step 27 tags (Attribution & Outcome Tagging) in a dedicated table.
 
-    - ticker: identificador do ativo (ex.: WDOFUT_F_0)
-    - trade_timestamp: timestamp de referência do trade (ex.: timestamp de entrada ou fechamento)
-    - step27_json: JSON com o payload retornado por compute_step27_tags(...)
+    - ticker: instrument identifier (e.g., WDOFUT_F_0)
+    - trade_timestamp: reference timestamp for the trade (e.g., entry or close timestamp)
+    - step27_json: JSON with the payload returned by compute_step27_tags(...)
 
-    Esta função é pensada para ser chamada ex-post, pelo executor/fechamento de trade,
-    sem alterar nenhuma lógica de decisão em tempo real.
+    This function is meant to be called ex-post by the executor/trade closer,
+    without changing any real-time decision logic.
     """
     conn = _get_connection()
     try:

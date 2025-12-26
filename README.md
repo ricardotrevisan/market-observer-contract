@@ -1,37 +1,36 @@
-
 # Market Observer Contract (LLM)
 
-**Estratégia, Governança e Uso Operacional**
+**Strategy, Governance, and Operational Use**
 
 ---
 
-## Por que existe
+## Why It Exists
 
-O **Market Observer** é um módulo de **leitura estruturada de contexto**.
-Ele **não executa trades** e **não gera entradas**. Seu papel é:
+The **Market Observer** is a **structured context-reading** module.
+It **does not execute trades** and **does not generate entries**. Its role is to:
 
-* classificar o **regime de mercado** (macro),
-* identificar **força dominante** (comportamento atual),
-* qualificar a **eficiência do movimento** (esforço × resultado),
-* produzir **permissões e bloqueios de setups** (governança),
-* definir **risco contextual** (fragilidade),
-* definir **invalidações estruturais** (quando a leitura deixa de valer).
+* classify the **market regime** (macro),
+* identify the **dominant force** (current behavior),
+* qualify **move efficiency** (effort × result),
+* produce **setup permissions and blocks** (governance),
+* define **contextual risk** (fragility),
+* define **structural invalidations** (when the read no longer applies).
 
-O trade não acontece *pelo* Observer.
-Ele acontece **com o Observer como filtro e estabilizador de decisão**.
+The trade does not happen *because of* the Observer.
+It happens **with the Observer as a filter and decision stabilizer**.
 
 ---
 
-## Arquitetura final (cadeia de causalidade)
+## Final Architecture (Causal Chain)
 
-### Fonte de verdade
+### Source of truth
 
 * **Micro (15s)** → `history:<ticker>`
-* **Agregação determinística** → `MarketWindowEngine → agent_context:<ticker>`
-* **Curadoria para LLM** → `temporal_observer_cli.py`
-* **Leitura observacional** → `llm_analyzer.py`
+* **Deterministic aggregation** → `MarketWindowEngine → agent_context:<ticker>`
+* **LLM curation** → `temporal_observer_cli.py`
+* **Observational read** → `llm_analyzer.py`
 
-### Pipeline operacional
+### Operational pipeline
 
 ```
 history (15s frames) ----> window_engine ----> agent_context (stats + regime_context)
@@ -46,164 +45,164 @@ history (15s frames) ----> window_engine ----> agent_context (stats + regime_con
                               observer_read (JSON)
 ```
 
-**Justificativa**
+**Rationale**
 
-O LLM não “vê gráfico”.
-Ele recebe **agregados governados** para leitura macro e **micro cru** apenas para detectar inflexão e perda de persistência.
+The LLM does not "see charts".
+It receives **governed aggregates** for macro reading and **raw micro** only to detect inflection and loss of persistence.
 
 ---
 
-## Hierarquia temporal (regra soberana)
+## Temporal Hierarchy (Sovereign Rule)
 
-A interpretação temporal é mandatória e não negociável.
+Temporal interpretation is mandatory and non-negotiable.
 
-### Context — 15 minutos
+### Context — 15 minutes
 
-* Função: regime estrutural, estabilidade, range vs tendência
-* Impacta diretamente:
+* Function: structural regime, stability, range vs trend
+* Directly impacts:
 
   * `regime_read`
   * `risk_posture`
 
-### Focus — 5 minutos
+### Focus — 5 minutes
 
-* Função: força dominante e comportamento atual
-* Impacta diretamente:
+* Function: dominant force and current behavior
+* Directly impacts:
 
   * `dominant_force`
   * `behavior_summary`
 
-### Recent — 2 minutos (8 × 15s)
+### Recent — 2 minutes (8 × 15s)
 
-* Função: micro mudança, pré-inflexão, perda de persistência
-* Regra: **nunca define regime sozinho**
-* Atua apenas enfraquecendo, confirmando ou invalidando leituras maiores
+* Function: micro change, pre-inflection, loss of persistence
+* Rule: **never defines regime alone**
+* Only weakens, confirms, or invalidates higher-level reads
 
-### Invariantes
+### Invariants
 
-* `regime_read` nunca pode ser inferido apenas de `recent`
-* `dominant_force` não pode ser definido por 1–2 frames
-* `recent` é **alarme**, não **volante**
+* `regime_read` can never be inferred only from `recent`
+* `dominant_force` cannot be defined by 1–2 frames
+* `recent` is an **alarm**, not a **steering wheel**
 
 ---
 
-# Guia de Leitura do Retorno da LLM
+# Guide to Reading the LLM Output
 
-**Regime, Força Dominante, Fluxo e Viés de Trade**
+**Regime, Dominant Force, Flow, and Trade Bias**
 
-Este documento descreve **como interpretar o output da LLM** e **como traduzi-lo em estratégia**, sem:
+This document describes **how to interpret the LLM output** and **how to translate it into strategy**, without:
 
-* execução de ordens,
-* preços,
+* order execution,
+* prices,
 * sizing.
 
-O papel da LLM é **governar o contexto**:
+The role of the LLM is to **govern context**:
 
-> autorizar, bloquear ou priorizar tipos de trade,
-> nunca executar trades.
+> authorize, block, or prioritize trade types,
+> never execute trades.
 
 ---
 
-## Visão geral do output
+## Output Overview
 
-O retorno descreve o mercado em **camadas causais**, não em sinais.
+The output describes the market in **causal layers**, not signals.
 
-Fluxo lógico de leitura:
+Logical reading flow:
 
 * Regime
-* Força dominante
-* Comportamento (fluxo × preço)
-* Viés
-* Risco
-* Invalidação
+* Dominant force
+* Behavior (flow × price)
+* Bias
+* Risk
+* Invalidation
 
 ---
 
 ## Regime (`regime_read`)
 
-Define **o universo de trades possíveis**.
+Defines **the universe of possible trades**.
 
-Valores possíveis:
+Possible values:
 
 * `trending`
 * `ranging`
 * `transitioning`
 * `unclear`
 
-| Regime        | Significado estrutural      | Estratégia favorecida     |
+| Regime        | Structural meaning          | Favored strategy          |
 | ------------- | --------------------------- | ------------------------- |
-| trending      | Direção clara e persistente | Continuação               |
-| ranging       | Mercado balanceado / defesa | Reversão                  |
-| transitioning | Mudança em curso            | Reversão tática ou espera |
-| unclear       | Leitura fraca               | No-trade                  |
+| trending      | Clear, persistent direction | Continuation              |
+| ranging       | Balanced market / defense   | Reversion                 |
+| transitioning | Change in progress          | Tactical reversion / wait |
+| unclear       | Weak read                   | No-trade                  |
 
-**Regra estrutural:**
-Nunca operar contra o regime.
+**Structural rule:**
+Never trade against the regime.
 
 ---
 
-## Força dominante (`dominant_force`)
+## Dominant force (`dominant_force`)
 
-Identifica **quem está tentando mover o mercado**.
+Identifies **who is trying to move the market**.
 
-Valores:
+Values:
 
 * `buyers`
 * `sellers`
 * `balanced`
 
-Uso estratégico:
+Strategic use:
 
-* Em `trending`: operar **a favor** da força
-* Em `ranging` ou `transitioning`: observar **falha da força**
+* In `trending`: trade **with** the force
+* In `ranging` or `transitioning`: watch for **force failure**
 
-Força dominante indica **esforço**, não resultado.
-
----
-
-## Comportamento (`behavior_summary`)
-
-Este é o **núcleo causal** do sistema.
-
-### Fluxo × Preço (`flow_vs_price`)
-
-* `aligned` → fluxo gera deslocamento
-* `divergent` → fluxo não gera deslocamento
-* `mixed` → relação instável
-
-Uso estratégico:
-
-* `aligned` → continuação viável
-* `divergent` → alerta de exaustão / reversão
+Dominant force indicates **effort**, not result.
 
 ---
 
-### Esforço × Resultado (`effort_vs_result`)
+## Behavior (`behavior_summary`)
 
-* `efficient` → pouco esforço, bom resultado
-* `inefficient` → muito esforço, pouco resultado
+This is the system's **causal core**.
+
+### Flow × Price (`flow_vs_price`)
+
+* `aligned` → flow produces displacement
+* `divergent` → flow does not produce displacement
+* `mixed` → unstable relationship
+
+Strategic use:
+
+* `aligned` → continuation is viable
+* `divergent` → exhaustion / reversion alert
+
+---
+
+### Effort × Result (`effort_vs_result`)
+
+* `efficient` → low effort, good result
+* `inefficient` → high effort, low result
 * `mixed`
 
-Leitura:
+Reading:
 
-* `efficient` → tendência saudável
-* `inefficient` → absorção, defesa estrutural ou exaustão
+* `efficient` → healthy trend
+* `inefficient` → absorption, structural defense, or exhaustion
 
 ---
 
-### Persistência (`persistence`)
+### Persistence (`persistence`)
 
 * `high`
 * `medium`
 * `low`
 
-Persistência aumenta confiabilidade, mas também risco de clímax.
+Persistence increases reliability, but also the risk of climax.
 
 ---
 
-## Viés de trade (`bias_assessment`)
+## Trade bias (`bias_assessment`)
 
-Define **qual classe de trade é compatível com o contexto**, não a execução.
+Defines **which trade class is compatible with context**, not execution.
 
 ### Primary bias
 
@@ -211,114 +210,111 @@ Define **qual classe de trade é compatível com o contexto**, não a execução
 * `reversion`
 * `no_trade`
 
-| Regime   | Fluxo     | Esforço     | Viés esperado |
-| -------- | --------- | ----------- | ------------- |
-| trending | aligned   | efficient   | continuation  |
-| trending | divergent | inefficient | transitioning |
-| ranging  | divergent | inefficient | reversion     |
-| unclear  | qualquer  | qualquer    | no_trade      |
+| Regime   | Flow      | Effort     | Expected bias  |
+| -------- | --------- | ---------- | -------------- |
+| trending | aligned   | efficient  | continuation   |
+| trending | divergent | inefficient| transitioning  |
+| ranging  | divergent | inefficient| reversion      |
+| unclear  | any       | any        | no_trade       |
 
 ---
 
 ### Confidence
 
-* `low` → leitura frágil
+* `low` → fragile read
 * `medium`
-* `high` → leitura consistente
+* `high` → consistent read
 
-Confiança alta **não implica risco baixo**.
+High confidence **does not imply low risk**.
 
 ---
 
 ### Time horizon
 
-Define **escala temporal do viés**, não o setup.
+Defines the **temporal scale of the bias**, not the setup.
 
-* `micro` → curtíssimo prazo
-* `short` → intraday tático
-* `session` → leitura válida para a sessão
+* `micro` → very short-term
+* `short` → tactical intraday
+* `session` → read valid for the session
 
-`time_horizon` **nunca autoriza trade sozinho**.
-Ele apenas calibra duração e expectativa.
+`time_horizon` **never authorizes a trade by itself**.
+It only calibrates duration and expectation.
 
 ---
 
-## Postura de risco (`risk_posture`)
+## Risk posture (`risk_posture`)
 
-Campos:
+Fields:
 
 * `risk_level`: low | medium | high
 * `fragility`: none | potential | elevated
 
-Interpretação:
+Interpretation:
 
-* `potential` → mercado sensível a ruptura
-* `elevated` → evitar insistência direcional
+* `potential` → market sensitive to breaks
+* `elevated` → avoid directional insistence
 
-Fragilidade **limita agressividade**, independentemente do viés.
+Fragility **limits aggressiveness**, regardless of bias.
 
 ---
 
 ## Invalidation conditions
 
-Definem **quando a leitura deixa de valer**.
+Define **when the read no longer applies**.
 
-* qualitativas
-* estruturais
-* persistentes
+* qualitative
+* structural
+* persistent
 
-Funcionam como **stop lógico de tese**, não como stop de preço.
+They act as a **logical thesis stop**, not a price stop.
 
 ---
 
 ## Observer notes
 
-Servem para:
+Used for:
 
-* auditoria,
-* aprendizado,
-* comparação ex-post.
+* auditing,
+* learning,
+* ex-post comparison.
 
-Não servem para entrada, saída ou justificativa emocional.
+Not used for entry, exit, or emotional justification.
 
 ---
 
-## Pipeline estratégico (síntese)
+## Strategic pipeline (summary)
 
 ```
 Regime
- → Força dominante
-   → Fluxo funciona?
-     → Esforço eficiente?
-       → Viés permitido
-         → Horizonte compatível
-           → Risco aceitável
-             → Trade possível (fora da LLM)
+ → Dominant force
+   → Does flow work?
+     → Is effort efficient?
+       → Allowed bias
+         → Compatible horizon
+           → Acceptable risk
+             → Possible trade (outside the LLM)
 ```
 
-A LLM **delimita o espaço de decisão**.
-A execução ocorre **fora** dela.
+The LLM **delimits the decision space**.
+Execution happens **outside** it.
 
 ---
 
-## Regra final de síntese
+## Final synthesis rule
 
-> **Trade = Regime + Fluxo + Eficiência + Persistência − Fragilidade**
-> calibrado por `time_horizon`
+> **Trade = Regime + Flow + Efficiency + Persistence − Fragility**
+> calibrated by `time_horizon`
 
-Se qualquer termo falhar → **bloqueio ou redução**.
+If any term fails → **block or reduce**.
 
 ---
 
+## Operational Reference Material
 
-## Material de Referência Operacional
-
-Para uso diário e leitura rápida do retorno da LLM (regime, força, fluxo, viés, risco e invalidação), consulte a **Tabela Mestre de Leitura Operacional**:
+For daily use and quick reading of the LLM output (regime, force, flow, bias, risk, and invalidation), see the **Master Operational Reading Table**:
 
 👉 [`master_table.md`](./doc/master_table.md)
 
-Este material complementa o contrato descrito acima e deve ser utilizado como
-**referência prática**, não como substituto do contexto conceitual.
+This material complements the contract described above and should be used as a
+**practical reference**, not as a substitute for conceptual context.
 
-
----

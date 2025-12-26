@@ -7,11 +7,11 @@ from typing import Optional, Tuple
 @dataclass
 class ExtremeValidatorConfig:
     """
-    Configuração compartilhada para validação de extremos.
+    Shared configuration for extreme validation.
 
-    A ideia é centralizar:
-    - threshold de zona extrema (top/bottom)
-    - lógica de cooldown adaptativo por delta/volume
+    The goal is to centralize:
+    - extreme-zone thresholds (top/bottom)
+    - adaptive cooldown logic based on delta/volume
     """
 
     top_threshold: float = 0.85
@@ -27,20 +27,20 @@ def adaptive_cooldown(
     cfg: Optional[ExtremeValidatorConfig] = None,
 ) -> float:
     """
-    Cooldown adaptativo em segundos, baseado em intensidade de delta/volume.
+    Adaptive cooldown in seconds, based on delta/volume intensity.
 
-    delta_norm e vol_norm são valores já normalizados (ex.: z-score ou escala relativa).
-    Implementação atual: heurística simples, pensada para ser calibrada depois.
+    delta_norm and vol_norm are already-normalized values (e.g., z-score or relative scale).
+    Current implementation: simple heuristic, meant to be calibrated later.
     """
     cfg = cfg or ExtremeValidatorConfig()
 
     d = abs(delta_norm)
     v = abs(vol_norm)
 
-    # score alto → mercado agressivo → cooldown maior (mais paciência em extremo)
-    # Peso levemente maior para delta (fluxo direcional) do que para volume.
+    # higher score -> more aggressive market -> longer cooldown (more patience at extremes)
+    # Slightly higher weight for delta (directional flow) than for volume.
     score = min(d, 5.0) * 1.2 + min(v, 5.0) * 0.8
-    factor = 1.0 + 0.3 * score  # ex.: 1.0 até ~2.5
+    factor = 1.0 + 0.3 * score  # e.g., 1.0 up to ~2.5
 
     cd = cfg.base_cooldown_sec * factor
     cd = max(cfg.min_cooldown_sec, min(cfg.max_cooldown_sec, cd))
@@ -58,11 +58,11 @@ def extreme_validator(
     cfg: Optional[ExtremeValidatorConfig] = None,
 ) -> Tuple[bool, Optional[float], float, float, float]:
     """
-    Validador de extremos compartilhado entre Top/Bottom.
+    Extreme validator shared between Top/Bottom.
 
-    Retorna:
-        - is_valid_extreme: bool → extremo "maduro" para uso em allow_long/allow_short.
-        - new_extreme_ts: Optional[float] → timestamp a ser usado/atualizado para a zona.
+    Returns:
+        - is_valid_extreme: bool -> "mature" extreme for use in allow_long/allow_short.
+        - new_extreme_ts: Optional[float] -> timestamp to use/update for the zone.
     """
     cfg = cfg or ExtremeValidatorConfig()
 
@@ -77,24 +77,24 @@ def extreme_validator(
         is_extreme = False
 
     if not is_extreme:
-        # Fora da zona extrema → nenhum cooldown em curso.
+        # Outside the extreme zone -> no cooldown in progress.
         return False, None, 0.0, 0.0, 0.0
 
     if now is None:
-        # Sem timestamp atual, não conseguimos medir cooldown.
+        # Without a current timestamp, we can't measure cooldown.
         return False, extreme_zone_ts, 0.0, 0.0, 0.0
 
     if extreme_zone_ts is None:
-        # Primeira identificação da zona extrema:
-        # iniciamos cooldown a partir de agora, mas ainda não validamos.
+        # First identification of the extreme zone:
+        # start cooldown from now, but do not validate yet.
         cd0 = adaptive_cooldown(delta_norm, vol_norm, cfg)
         return False, now, cd0, 0.0, 0.0
 
-    # Cooldown base em função de delta/volume
+    # Base cooldown as a function of delta/volume
     cd = adaptive_cooldown(delta_norm, vol_norm, cfg)
 
-    # Curvatura como acelerador: quando fluxo já vira contra (exaustão),
-    # podemos encurtar levemente o cooldown.
+    # Curvature as an accelerator: when flow already turns against (exhaustion),
+    # we can slightly shorten the cooldown.
     if flow_curv is not None:
         if side == "top" and flow_curv < 0:
             cd *= 0.85

@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from llm_analyzer import run_llm_analyzer
 
 # ---------------------------------------------------------------------
-# Configuração
+# Configuration
 # ---------------------------------------------------------------------
 REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
 REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
@@ -20,7 +20,7 @@ HISTORY_KEY = f"history:{TICKER}"
 AGENT_CONTEXT_KEY = f"agent_context:{TICKER}"
 
 SAMPLING_SECONDS = 15
-MICRO_FRAMES = 8  # apenas microtempo (15s)
+MICRO_FRAMES = 8  # micro only (15s)
 
 OUTPUT_DIR = os.getenv("OUTPUT_DIR", "out")
 LLM_INPUT_DIR = os.path.join(OUTPUT_DIR, "llm_input")
@@ -39,7 +39,7 @@ r = redis.Redis(
 def fetch_agent_context() -> Dict:
     raw = r.get(AGENT_CONTEXT_KEY)
     if not raw:
-        raise RuntimeError("agent_context não encontrado no Redis")
+        raise RuntimeError("agent_context not found in Redis")
     return json.loads(raw)
 
 
@@ -57,7 +57,7 @@ def fetch_micro_frames(n: int) -> List[Dict]:
 
 
 # ---------------------------------------------------------------------
-# LLM input builder (VERSÃO FINAL)
+# LLM input builder (FINAL VERSION)
 # ---------------------------------------------------------------------
 def build_llm_input(agent_ctx: Dict, micro_frames: List[Dict]) -> Dict:
     return {
@@ -66,7 +66,7 @@ def build_llm_input(agent_ctx: Dict, micro_frames: List[Dict]) -> Dict:
         "sampling_seconds": SAMPLING_SECONDS,
 
         # -------------------------
-        # CONTEXTO (macro governado)
+        # CONTEXT (governed macro)
         # -------------------------
         "context": {
             "purpose": "structural context / regime",
@@ -86,7 +86,7 @@ def build_llm_input(agent_ctx: Dict, micro_frames: List[Dict]) -> Dict:
         },
 
         # -------------------------
-        # FOCO (operacional – 5m)
+        # FOCUS (operational - 5m)
         # -------------------------
         "focus": {
             "window": "5m",
@@ -99,7 +99,7 @@ def build_llm_input(agent_ctx: Dict, micro_frames: List[Dict]) -> Dict:
         },
 
         # -------------------------
-        # RECENTE (micro – 15s)
+        # RECENT (micro - 15s)
         # -------------------------
         "recent": {
             "window": "15s",
@@ -110,7 +110,7 @@ def build_llm_input(agent_ctx: Dict, micro_frames: List[Dict]) -> Dict:
 
 
 # ---------------------------------------------------------------------
-# Terminal dashboard (INALTERADO)
+# Terminal dashboard (UNCHANGED)
 # ---------------------------------------------------------------------
 def print_terminal_dashboard(analysis: dict, llm_input: dict) -> None:
     analysis["ticker"] = llm_input["ticker"]
@@ -126,28 +126,28 @@ def print_terminal_dashboard(analysis: dict, llm_input: dict) -> None:
     print(sep + "\n")
 
     print(f" REGIME        : {analysis['regime_read'].upper()}")
-    print(f" FORÇA         : {analysis['dominant_force'].upper()}\n")
+    print(f" FORCE         : {analysis['dominant_force'].upper()}\n")
 
     bs = analysis["behavior_summary"]
-    print(" COMPORTAMENTO")
-    print(f"   • Fluxo x Preço      : {bs['flow_vs_price'].upper()}")
+    print(" BEHAVIOR")
+    print(f"   • Flow x Price       : {bs['flow_vs_price'].upper()}")
     print(f"   • Effort x Result    : {bs['effort_vs_result'].upper()}")
-    print(f"   • Persistência       : {bs['persistence'].upper()}\n")
+    print(f"   • Persistence        : {bs['persistence'].upper()}\n")
 
     ba = analysis["bias_assessment"]
-    print(" VIÉS DE TRADE")
+    print(" TRADE BIAS")
     print(f"   • Bias               : {ba['primary_bias'].upper()}")
-    print(f"   • Horizonte          : {ba['time_horizon'].upper()}")
-    print(f"   • Confiança          : {ba['confidence'].upper()}\n")
+    print(f"   • Horizon            : {ba['time_horizon'].upper()}")
+    print(f"   • Confidence         : {ba['confidence'].upper()}\n")
 
     rp = analysis["risk_posture"]
-    print(" RISCO")
-    print(f"   • Nível              : {rp['risk_level'].upper()}")
-    print(f"   • Fragilidade        : {rp['fragility'].upper()}")
+    print(" RISK")
+    print(f"   • Level              : {rp['risk_level'].upper()}")
+    print(f"   • Fragility          : {rp['fragility'].upper()}")
     if rp.get("notes"):
-        print(f"   • Nota               : {rp['notes']}\n")
+        print(f"   • Note               : {rp['notes']}\n")
 
-    print(" INVALIDAÇÕES")
+    print(" INVALIDATIONS")
     for cond in analysis["invalidation_conditions"]:
         print(f"   - {cond}")
 
@@ -178,7 +178,7 @@ if __name__ == "__main__":
     with open(llm_filename, "w", encoding="utf-8") as f:
         json.dump(llm_input, f, ensure_ascii=False, indent=2)
 
-    print(f"[OK] llm input salvo em {llm_filename}")
+    print(f"[OK] llm input saved to {llm_filename}")
 
     analysis = run_llm_analyzer(llm_input)
 

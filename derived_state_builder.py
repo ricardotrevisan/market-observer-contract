@@ -159,9 +159,9 @@ def build_derived_state(
     context: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
-    Constrói o derived state conforme docs/derived_state_builder.md.
+    Builds the derived state according to docs/derived_state_builder.md.
 
-    Espera dicionários exatamente no formato de state.price, state.flow,
+    Expects dicts exactly in the format of state.price, state.flow,
     state.trend, state.structure.
     """
     price_block = PriceBlock(
@@ -180,7 +180,7 @@ def build_derived_state(
         flow_micro: Dict[str, Any] = flow.get("micro") if isinstance(flow.get("micro"), dict) else {}
         flow_vol: Dict[str, Any] = flow.get("vol") if isinstance(flow.get("vol"), dict) else {}
     else:
-        # Compatibilidade temporária com o layout antigo (flow flat).
+        # Temporary compatibility with the old layout (flat flow).
         flow_window = flow
         flow_micro = {}
         flow_vol = {}

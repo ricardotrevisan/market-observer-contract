@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 from typing import Any, Optional
 
-# Strings que representam "sem valor" no Profit / Excel.
+# Strings that represent "no value" in Profit / Excel.
 _NULL_SENTINELS = {
     "",
     "-",
@@ -17,22 +17,22 @@ _NULL_SENTINELS = {
 
 def normalize_ptbr_number(value: Any) -> Optional[float]:
     """
-    Converte um valor vindo do Profit (padrão PT-BR) em float.
+    Converts a value coming from Profit (PT-BR format) to float.
 
-    Regras:
-    - None ou sentinelas ('', '-', 'NA', etc.) -> None
-    - int/float já numéricos -> float (se finitos)
-    - strings PT-BR:
-      * remove 'R$' e espaços supérfluos
-      * remove '.' de milhar
-      * converte ',' para '.'
-    - strings inválidas ou não finitas -> None
+    Rules:
+    - None or sentinels ('', '-', 'NA', etc.) -> None
+    - int/float values -> float (if finite)
+    - PT-BR strings:
+      * remove 'R$' and extra whitespace
+      * remove thousands '.' separators
+      * convert ',' to '.'
+    - invalid or non-finite strings -> None
     """
     if value is None:
         return None
 
     if isinstance(value, (int, float)):
-        # Garante número finito
+        # Ensure a finite number
         if math.isfinite(value):
             return float(value)
         return None
@@ -44,13 +44,13 @@ def normalize_ptbr_number(value: Any) -> Optional[float]:
     if not txt or txt in _NULL_SENTINELS:
         return None
 
-    # Remove possível prefixo de moeda e espaços extras
+    # Remove a possible currency prefix and extra spaces
     if txt.startswith("R$"):
         txt = txt[2:].strip()
 
-    # Normalização estrita PT-BR:
-    # - ponto é sempre milhar
-    # - vírgula é sempre decimal
+    # Strict PT-BR normalization:
+    # - '.' is always thousands separator
+    # - ',' is always decimal separator
     txt = txt.replace(".", "").replace(",", ".")
 
     try:
@@ -66,9 +66,9 @@ def normalize_ptbr_number(value: Any) -> Optional[float]:
 
 def normalize_ptbr_int(value: Any) -> Optional[int]:
     """
-    Versão inteira do normalizador:
-    - Usa normalize_ptbr_number
-    - Converte para int em caso de sucesso
+    Integer version of the normalizer:
+    - Uses normalize_ptbr_number
+    - Converts to int if successful
     """
     num = normalize_ptbr_number(value)
     if num is None:
@@ -77,4 +77,3 @@ def normalize_ptbr_int(value: Any) -> Optional[int]:
         return int(num)
     except (TypeError, ValueError, OverflowError):
         return None
-

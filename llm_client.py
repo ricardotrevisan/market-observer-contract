@@ -28,8 +28,8 @@ _openai_client: Optional[OpenAI] = None
 
 def _load_api_key() -> Optional[str]:
     """
-    Busca OPENAI_API_KEY no ambiente ou, em último caso,
-    tenta carregar do arquivo .env na raiz do projeto.
+    Looks for OPENAI_API_KEY in the environment or, as a last resort,
+    tries to load it from the .env file at the project root.
     """
     api_key = os.getenv("OPENAI_API_KEY")
     if api_key:
@@ -69,8 +69,8 @@ def _get_openai_client() -> Optional[OpenAI]:
 
 class OpenAIChatLLM:
     """
-    Implementação concreta de LLMClient usando OpenAI Chat Completions,
-    seguindo o padrão já usado em agent.py.
+    Concrete LLMClient implementation using OpenAI Chat Completions,
+    following the same pattern already used in agent.py.
     """
 
     def __init__(self, model: str) -> None:
@@ -86,10 +86,10 @@ class OpenAIChatLLM:
     ) -> str:
         client = _get_openai_client()
         if client is None:
-            raise RuntimeError("OPENAI_API_KEY não encontrado para Top Specialist.")
+            raise RuntimeError("OPENAI_API_KEY not found for Top Specialist.")
 
-        # Usamos o mesmo padrão do agent.py:
-        # nenhum parâmetro extra além de model + messages.
+        # Use the same pattern as agent.py:
+        # no extra parameters beyond model + messages.
         response = client.chat.completions.create(
             model=self.model,
             messages=[
@@ -106,5 +106,3 @@ class OpenAIChatLLM:
         choice = response.choices[0].message
         print(f"----> {choice}")
         return str(getattr(choice, "content", "")).strip()
-
-
